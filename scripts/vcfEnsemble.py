@@ -37,7 +37,14 @@ def _finalize(rec, callers_tag):
     f = str(rec).rstrip("\n").split("\t", 8)   # keep sample columns in f[8]
     f[6] = "PASS"
     if callers_tag:
-        f[7] = f"CALLERS={callers_tag}" if f[7] == "." else f"{f[7]};CALLERS={callers_tag}"
+        tag = f"CALLERS={callers_tag}"
+        if f[7] == ".":
+            f[7] = tag
+        else:
+            fields = f[7].split(";")
+            fields.append(tag)
+            f[7] = ";".join(sorted(fields, key=lambda x: x.split("=", 1)[0]))
+
     return "\t".join(f) + "\n"
 
 def ensemble(vcf_paths, out_path, numpass=2, names=None, nofiltered=False):

@@ -56,7 +56,7 @@ This section lists command(s) run by variantMerging workflow
 ```
 
 ```
-  ~{ensembleProgram} ensemble ~{outputPrefix}_ensembled.vcf.gz ~{referenceFasta} --names ~{sep=',' inputNames} --numpass ~{minCallers} ~{additionalParameters} ~{sep=' ' inputVcfs}
+  python3 ~{ensembleScript} ~{sep=' ' inputVcfs} --output ~{outputPrefix}_ensembled.vcf.gz --names ~{sep=',' inputNames} --numpass ~{minCallers} ~{additionalParameters}
 ```
 
 ```

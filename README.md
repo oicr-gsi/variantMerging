@@ -19,7 +19,6 @@ The script used at this step performs the following tasks:
 * [tabix 0.2.6](https://sourceforge.net/projects/samtools/files/tabix/tabix-0.2.6.tar.bz2)
 * [bcftools 1.9](https://github.com/samtools/bcftools/releases/download/1.9/bcftools-1.9.tar.bz2)
 * [gatk 4.2.6.1](https://gatk.broadinstitute.org)
-* [bcbio-variation-recall 0.2.6](https://github.com/bcbio/bcbio.variation.recall/archive/refs/tags/v0.2.6.tar.gz)
 
 
 ## Usage
@@ -63,7 +62,7 @@ Parameter|Value|Default|Description
 `combineVariantsAll.jobMemory`|Int|12|memory allocated to preprocessing, in GB
 `combineVariantsAll.overhead`|Int|4|Memory overhead used for calculating java heap RAM allocation
 `combineVariantsAll.timeout`|Int|20|timeout in hours
-`ensembleVariantsAll.ensembleProgram`|String|"$BCBIO_VARIATION_RECALL_ROOT/bin/bcbio-variation-recall"|Path to ensemble program
+`ensembleVariantsAll.ensembleScript`|String|"$VARMERGE_SCRIPTS_ROOT/bin/vcfEnsemble.py"|Path to ensemble script
 `ensembleVariantsAll.additionalParameters`|String?|None|Optional additional parameters for ensemble program
 `ensembleVariantsAll.minCallers`|Int|1|variant gets recorded if minimum number of callers make the call
 `ensembleVariantsAll.jobMemory`|Int|12|memory allocated to preprocessing, in GB
@@ -75,7 +74,7 @@ Parameter|Value|Default|Description
 `combineVariantsPass.jobMemory`|Int|12|memory allocated to preprocessing, in GB
 `combineVariantsPass.overhead`|Int|4|Memory overhead used for calculating java heap RAM allocation
 `combineVariantsPass.timeout`|Int|20|timeout in hours
-`ensembleVariantsPass.ensembleProgram`|String|"$BCBIO_VARIATION_RECALL_ROOT/bin/bcbio-variation-recall"|Path to ensemble program
+`ensembleVariantsPass.ensembleScript`|String|"$VARMERGE_SCRIPTS_ROOT/bin/vcfEnsemble.py"|Path to ensemble script
 `ensembleVariantsPass.additionalParameters`|String?|None|Optional additional parameters for ensemble program
 `ensembleVariantsPass.minCallers`|Int|1|variant gets recorded if minimum number of callers make the call
 `ensembleVariantsPass.jobMemory`|Int|12|memory allocated to preprocessing, in GB
@@ -190,8 +189,12 @@ Output | Type | Description | Labels
    gatk --java-options ~{"-Xmx" + (jobMemory-overhead) + "G"} SortVcf -I ~{outputPrefix}_tmp.vcf -R ~{referenceFasta} -O ~{outputPrefix}_combined.vcf.gz
  ```
  
+### Ensemble variants
+
+This step is using a custom script which re-implements bcbio tools approach we used earlier
+
 ```
-   ~{ensembleProgram} ensemble ~{outputPrefix}_ensembled.vcf.gz ~{referenceFasta} --names ~{sep=',' inputNames} --numpass ~{minCallers} ~{additionalParameters} ~{sep=' ' inputVcfs}
+   python3 ~{ensembleScript} ~{sep=' ' inputVcfs} --output ~{outputPrefix}_ensembled.vcf.gz --names ~{sep=',' inputNames} --numpass ~{minCallers} ~{additionalParameters}
 ```
  
 ### Post-processing
