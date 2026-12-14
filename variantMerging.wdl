@@ -59,7 +59,7 @@ scatter (v in inputVcfs) {
        vcfFile = v.inputVcf, 
        producerWorkflow = v.workflowName,
        workflowPriority = v.priority,
-       modules = resources[reference].refModule + " gatk/4.2.6.1 varmerge-scripts/2.4 picard/2.21.2 bcftools/1.9",
+       modules = resources[reference].refModule + " gatk/4.2.6.1 varmerge-scripts/2.5 picard/2.21.2 bcftools/1.9",
        referenceId = reference,
        referenceFasta = resources[reference].refFasta,
        referenceDict = resources[reference].refDict,
@@ -94,18 +94,17 @@ call combineVariants as combineVariantsAll {
      inputVcfs = resortList.sortedVcfs,
      inputNames = resortList.sortedWfs,
      outputPrefix = outputFileNamePrefix,
-     modules = resources[reference].refModule + " varmerge-scripts/2.4 gatk/4.2.6.1",
+     modules = resources[reference].refModule + " varmerge-scripts/2.5 gatk/4.2.6.1",
      referenceFasta = resources[reference].refFasta
 }
 
-# Ensemble variant using bcbio software
+# Ensemble variants
 call ensembleVariants as ensembleVariantsAll {
   input:
     inputVcfs = resortList.sortedVcfs,
     inputNames = resortList.sortedWfs,
     outputPrefix = outputFileNamePrefix,
-    modules = resources[reference].refModule + " bcbio-variation-recall/0.2.6",
-    referenceFasta = resources[reference].refFasta
+    modules = resources[reference].refModule + " varmerge-scripts/2.5"
 }
 # In addition, merge PASS calls only
 call mergeVcfs as mergeVcfsPass {
@@ -121,18 +120,17 @@ call combineVariants as combineVariantsPass {
      inputVcfs = resortList.sortedPassVcfs,
      inputNames = resortList.sortedWfs,
      outputPrefix = outputFileNamePrefix + ".pass",
-     modules = resources[reference].refModule + " varmerge-scripts/2.4 gatk/4.2.6.1",
+     modules = resources[reference].refModule + " varmerge-scripts/2.5 gatk/4.2.6.1",
      referenceFasta = resources[reference].refFasta
 }
 
-# Ensemble PASS calls using bcbio software
+# Ensemble PASS calls
 call ensembleVariants as ensembleVariantsPass {
   input:
     inputVcfs = resortList.sortedPassVcfs,
     inputNames = resortList.sortedWfs,
     outputPrefix = outputFileNamePrefix + ".pass",
-    modules = resources[reference].refModule + " bcbio-variation-recall/0.2.6",
-    referenceFasta = resources[reference].refFasta
+    modules = resources[reference].refModule + " varmerge-scripts/2.5"
 }
 
 
@@ -140,7 +138,7 @@ call ensembleVariants as ensembleVariantsPass {
 call postprocessVcf as postprocessMerged {
   input:
        vcfFile = mergeVcfsAll.mergedVcf,
-       modules = resources[reference].refModule + " varmerge-scripts/2.4 tabix/0.2.6",
+       modules = resources[reference].refModule + " varmerge-scripts/2.5 tabix/0.2.6",
        referenceId = reference,
        tumorName = tumorName,
        normalName = normalName
@@ -149,7 +147,7 @@ call postprocessVcf as postprocessMerged {
 call postprocessVcf as postprocessCombined {
   input:
        vcfFile = combineVariantsAll.combinedVcf,
-       modules = resources[reference].refModule + " varmerge-scripts/2.4 tabix/0.2.6",
+       modules = resources[reference].refModule + " varmerge-scripts/2.5 tabix/0.2.6",
        referenceId = reference,
        tumorName = tumorName,
        normalName = normalName
@@ -158,7 +156,7 @@ call postprocessVcf as postprocessCombined {
 call postprocessVcf as postprocessEnsembled {
   input:
        vcfFile = ensembleVariantsAll.ensembledVcf,
-       modules = resources[reference].refModule + " varmerge-scripts/2.4 tabix/0.2.6",
+       modules = resources[reference].refModule + " varmerge-scripts/2.5 tabix/0.2.6",
        referenceId = reference,
        tumorName = tumorName,
        normalName = normalName
@@ -168,7 +166,7 @@ call postprocessVcf as postprocessEnsembled {
 call postprocessVcf as postprocessMergedPass {
   input:
        vcfFile = mergeVcfsPass.mergedVcf,
-       modules = resources[reference].refModule + " varmerge-scripts/2.4 tabix/0.2.6",
+       modules = resources[reference].refModule + " varmerge-scripts/2.5 tabix/0.2.6",
        referenceId = reference,
        tumorName = tumorName,
        normalName = normalName
@@ -177,7 +175,7 @@ call postprocessVcf as postprocessMergedPass {
 call postprocessVcf as postprocessCombinedPass {
   input:
        vcfFile = combineVariantsPass.combinedVcf,
-       modules = resources[reference].refModule + " varmerge-scripts/2.4 tabix/0.2.6",
+       modules = resources[reference].refModule + " varmerge-scripts/2.5 tabix/0.2.6",
        referenceId = reference,
        tumorName = tumorName,
        normalName = normalName
@@ -186,7 +184,7 @@ call postprocessVcf as postprocessCombinedPass {
 call postprocessVcf as postprocessEnsembledPass {
   input:
        vcfFile = ensembleVariantsPass.ensembledVcf,
-       modules = resources[reference].refModule + " varmerge-scripts/2.4 tabix/0.2.6",
+       modules = resources[reference].refModule + " varmerge-scripts/2.5 tabix/0.2.6",
        referenceId = reference,
        tumorName = tumorName,
        normalName = normalName
@@ -208,10 +206,6 @@ meta {
       {
         name: "gatk/4.2.6.1",
         url: "https://gatk.broadinstitute.org"
-      },
-      {
-        name: "bcbio-variation-recall/0.2.6",
-        url: "https://github.com/bcbio/bcbio.variation.recall/archive/refs/tags/v0.2.6.tar.gz"
       }
     ]
     output_meta: {
@@ -509,11 +503,10 @@ input {
  Array[String] inputNames
  String outputPrefix
  String modules 
- String ensembleProgram = "$BCBIO_VARIATION_RECALL_ROOT/bin/bcbio-variation-recall"
- String referenceFasta
+ String ensembleScript = "$VARMERGE_SCRIPTS_ROOT/bin/vcfEnsemble.py"
  String? additionalParameters
  Int minCallers = 1
- Int jobMemory = 12
+ Int jobMemory = 8
  Int timeout = 20
 }
 
@@ -522,8 +515,7 @@ parameter_meta {
  inputNames: "matching array of names for vcf annotation"
  outputPrefix: "prefix for output file"
  modules: "modules for running preprocessing"
- ensembleProgram: "Path to ensemble program"
- referenceFasta: "path to the reference FASTA file"
+ ensembleScript: "Path to ensemble script"
  minCallers: "variant gets recorded if minimum number of callers make the call" 
  additionalParameters: "Optional additional parameters for ensemble program"
  jobMemory: "memory allocated to preprocessing, in GB"
@@ -531,7 +523,7 @@ parameter_meta {
 }
 
 command <<<
-  ~{ensembleProgram} ensemble ~{outputPrefix}_ensembled.vcf.gz ~{referenceFasta} --names ~{sep=',' inputNames} --numpass ~{minCallers} ~{additionalParameters} ~{sep=' ' inputVcfs}
+  python3 ~{ensembleScript} ~{sep=' ' inputVcfs} --output ~{outputPrefix}_ensembled.vcf.gz --names ~{sep=',' inputNames} --numpass ~{minCallers} ~{additionalParameters} 
 >>>
 
 runtime {
